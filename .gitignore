@@ -7,3 +7,4 @@ dist/
 web/vite.config.js
 web/vite.config.d.ts
 .superpowers/
+web/coverage/

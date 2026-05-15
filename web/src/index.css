@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* highlight.js theme — pulled from rehype-highlight peer */
+@import "highlight.js/styles/github.css";
+@media (prefers-color-scheme: dark) {
+  @import "highlight.js/styles/github-dark.css";
+}

@@ -1,6 +1,7 @@
 import { readdir, stat, readFile } from "node:fs/promises";
 import { join, relative, dirname, basename, sep, posix } from "node:path";
 import { createHash } from "node:crypto";
+import chokidar from "chokidar";
 import { parseHtmlTitle, parseMdTitle } from "./parseTitle.js";
 
 const EXTS = new Set([".html", ".htm", ".md", ".markdown"]);
@@ -10,11 +11,14 @@ function toPosix(p) {
   return p.split(sep).join(posix.sep);
 }
 
+function extOf(name) {
+  const dot = name.lastIndexOf(".");
+  return dot < 0 ? "" : name.slice(dot).toLowerCase();
+}
+
 function isReportFile(name) {
   if (name.startsWith(".")) return false;
-  const dot = name.lastIndexOf(".");
-  if (dot < 0) return false;
-  return EXTS.has(name.slice(dot).toLowerCase());
+  return EXTS.has(extOf(name));
 }
 
 export async function scanRoot(rootPath) {
@@ -27,7 +31,8 @@ async function walk(dir, rootPath, out) {
   let entries;
   try {
     entries = await readdir(dir, { withFileTypes: true });
-  } catch {
+  } catch (err) {
+    console.warn(`[indexer] failed to read dir ${dir}:`, err.message);
     return;
   }
   for (const entry of entries) {
@@ -38,8 +43,8 @@ async function walk(dir, rootPath, out) {
     } else if (entry.isFile() && isReportFile(entry.name)) {
       try {
         out.push(await buildReport(abs, rootPath));
-      } catch {
-        // skip unreadable files
+      } catch (err) {
+        console.warn(`[indexer] failed to build report for ${abs}:`, err.message);
       }
     }
   }
@@ -48,7 +53,7 @@ async function walk(dir, rootPath, out) {
 export async function buildReport(absPath, rootPath) {
   const st = await stat(absPath);
   const relPosix = toPosix(relative(rootPath, absPath));
-  const ext = absPath.slice(absPath.lastIndexOf(".")).toLowerCase();
+  const ext = extOf(basename(absPath));
   const type = ext === ".md" || ext === ".markdown" ? "md" : "html";
   const folderRaw = dirname(relPosix);
   const folder = folderRaw === "." ? "" : folderRaw;
@@ -75,4 +80,68 @@ export async function buildReport(absPath, rootPath) {
 async function readHead(absPath, limit) {
   const buf = await readFile(absPath);
   return buf.slice(0, limit).toString("utf8");
+}
+
+export async function createIndex(rootPath, { watch = true } = {}) {
+  const map = new Map();
+
+  const initial = await scanRoot(rootPath);
+  for (const r of initial) map.set(r.id, r);
+
+  let watcher = null;
+  if (watch) {
+    watcher = chokidar.watch(rootPath, {
+      ignoreInitial: true,
+      followSymlinks: false,
+      ignored: (p) => basename(p).startsWith("."),
+      awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 30 },
+    });
+
+    const onUpsert = async (absPath) => {
+      const name = basename(absPath);
+      if (!isReportFile(name)) return;
+      try {
+        const r = await buildReport(absPath, rootPath);
+        // remove any prior entry with same relPath in case of stale id
+        for (const [id, prev] of map) {
+          if (prev.relPath === r.relPath && id !== r.id) map.delete(id);
+        }
+        map.set(r.id, r);
+      } catch (err) {
+        console.warn(`[indexer] watcher failed to upsert ${absPath}:`, err.message);
+      }
+    };
+
+    const onUnlink = (absPath) => {
+      const name = basename(absPath);
+      if (!isReportFile(name)) return;
+      const relPosix = toPosix(relative(rootPath, absPath));
+      const id = createHash("sha1").update(relPosix).digest("hex").slice(0, 12);
+      map.delete(id);
+    };
+
+    watcher.on("add", onUpsert);
+    watcher.on("change", onUpsert);
+    watcher.on("unlink", onUnlink);
+
+    await new Promise((resolve, reject) => {
+      watcher.once("ready", resolve);
+      watcher.once("error", reject);
+    });
+  }
+
+  return {
+    list() {
+      return [...map.values()].sort((a, b) => b.mtime - a.mtime);
+    },
+    get(id) {
+      return map.get(id);
+    },
+    count() {
+      return map.size;
+    },
+    async close() {
+      if (watcher) await watcher.close();
+    },
+  };
 }

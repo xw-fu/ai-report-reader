@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mkdtemp, mkdir, writeFile, rm, realpath } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { scanRoot, buildReport } from "../src/indexer.js";
+import { scanRoot, buildReport, createIndex } from "../src/indexer.js";
 
 let root;
 
@@ -104,3 +104,44 @@ describe("buildReport", () => {
     expect(r1.id).toBe(r2.id);
   });
 });
+
+describe("createIndex", () => {
+  it("loads initial reports and exposes list()/get()", async () => {
+    await writeFile(join(root, "a.html"), "<title>A</title>");
+    await writeFile(join(root, "b.md"), "# B");
+    const idx = await createIndex(root, { watch: false });
+    const list = idx.list();
+    expect(list.map((r) => r.title).sort()).toEqual(["A", "B"]);
+    expect(idx.get(list[0].id)).toBeDefined();
+    await idx.close();
+  });
+
+  it("watcher picks up add/change/unlink within 1s", async () => {
+    const idx = await createIndex(root, { watch: true });
+    expect(idx.list()).toHaveLength(0);
+
+    await writeFile(join(root, "added.html"), "<title>Added</title>");
+    await waitUntil(() => idx.list().some((r) => r.relPath === "added.html"), 1500);
+    expect(idx.list().find((r) => r.relPath === "added.html").title).toBe("Added");
+
+    await writeFile(join(root, "added.html"), "<title>Edited</title>");
+    await waitUntil(
+      () => idx.list().find((r) => r.relPath === "added.html")?.title === "Edited",
+      1500,
+    );
+
+    await rm(join(root, "added.html"));
+    await waitUntil(() => idx.list().every((r) => r.relPath !== "added.html"), 1500);
+
+    await idx.close();
+  }, 10000);
+});
+
+async function waitUntil(predicate, timeoutMs) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (predicate()) return;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  throw new Error("waitUntil timed out");
+}

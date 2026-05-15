@@ -54,4 +54,12 @@ describe("parseMdTitle", () => {
   it("returns null on empty string", () => {
     expect(parseMdTitle("")).toBeNull();
   });
+
+  it("returns null for a heading marker followed by only whitespace", () => {
+    expect(parseMdTitle("#  \n\nbody")).toBeNull();
+  });
+
+  it("falls through to the next heading if the first one is empty", () => {
+    expect(parseMdTitle("#  \n\n# Real")).toBe("Real");
+  });
 });

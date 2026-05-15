@@ -135,6 +135,21 @@ describe("createIndex", () => {
 
     await idx.close();
   }, 10000);
+
+  it("watcher ignores files written into a hidden subdirectory", async () => {
+    const idx = await createIndex(root, { watch: true });
+    await mkdir(join(root, ".hidden"), { recursive: true });
+    await writeFile(join(root, ".hidden", "secret.html"), "<title>Secret</title>");
+    await writeFile(join(root, "visible.html"), "<title>Visible</title>");
+    await waitUntil(
+      () => idx.list().some((r) => r.relPath === "visible.html"),
+      1500,
+    );
+    // Give the watcher an extra moment to (incorrectly) pick up the hidden file
+    await new Promise((r) => setTimeout(r, 200));
+    expect(idx.list().every((r) => !r.relPath.startsWith(".hidden"))).toBe(true);
+    await idx.close();
+  }, 10000);
 });
 
 async function waitUntil(predicate, timeoutMs) {

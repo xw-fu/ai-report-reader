@@ -97,7 +97,7 @@ export async function createIndex(rootPath, { watch = true } = {}) {
     watcher = chokidar.watch(rootPath, {
       ignoreInitial: true,
       followSymlinks: false,
-      ignored: (p) => basename(p).startsWith("."),
+      ignored: (p) => p.split(sep).some((seg) => seg.startsWith(".")),
       awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 30 },
     });
 

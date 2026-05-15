@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { stat } from "node:fs/promises";
-import { resolve, dirname, join } from "node:path";
+import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createIndex } from "./indexer.js";
 import { createApp } from "./server.js";

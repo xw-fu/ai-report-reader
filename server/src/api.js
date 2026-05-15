@@ -43,7 +43,7 @@ export function createApiRouter(indexer) {
     } catch {
       return res.status(404).json({ error: "file no longer exists" });
     }
-    res.setHeader("Content-Type", TYPE_HEADERS[r.type] || "application/octet-stream");
+    res.setHeader("Content-Type", TYPE_HEADERS[r.type]);
     createReadStream(r.absPath)
       .on("error", () => {
         if (!res.headersSent) res.status(500).end();

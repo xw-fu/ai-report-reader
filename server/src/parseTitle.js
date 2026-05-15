@@ -25,7 +25,10 @@ export function parseMdTitle(md) {
   const lines = md.split(/\r?\n/);
   for (const line of lines) {
     const m = /^# +(.+?)(?: +#+)?\s*$/.exec(line);
-    if (m) return m[1].trim();
+    if (m) {
+      const title = m[1].trim();
+      if (title) return title;
+    }
   }
   return null;
 }

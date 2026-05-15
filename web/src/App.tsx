@@ -60,12 +60,15 @@ function ShellWithHotkeys() {
         onClose={() => setPaletteOpen(false)}
         onSelect={(r) => {
           setPaletteOpen(false);
-          // open in current mode: if already in Focus, stay in Focus; else into current Browse scope
+          // Stay in Focus when already focused; otherwise open the picked report
+          // in Browse, scoped to its own folder so it's actually visible in the
+          // sidebar list. Reports in the root folder go to /all.
           if (location.pathname.startsWith("/r/")) {
             navigate(`/r/${r.id}`);
+          } else if (r.folder) {
+            navigate(`/folder/${encodeURIComponent(r.folder)}/${r.id}`);
           } else {
-            const base = location.pathname.replace(/\/[^/]+$/, "") || "/all";
-            navigate(`${base}/${r.id}`);
+            navigate(`/all/${r.id}`);
           }
         }}
       />

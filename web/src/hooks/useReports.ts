@@ -29,6 +29,12 @@ export function useReports() {
 
   useEffect(() => {
     void load();
+    // Poll the index so files added/removed/renamed by the backend watcher
+    // surface in the UI without a manual reload. Backend watcher debounces at
+    // ~1s, so 5s here picks up changes within roughly 6s worst case while
+    // keeping the request rate trivial.
+    const id = setInterval(() => void load(), 5000);
+    return () => clearInterval(id);
   }, [load]);
 
   return {

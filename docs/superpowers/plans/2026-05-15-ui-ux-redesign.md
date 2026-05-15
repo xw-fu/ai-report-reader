@@ -363,8 +363,8 @@ export function fuzzyScore(query: string, target: string): number {
     if (t[ti] !== q[qi]) continue;
     let bonus = 1;
     if (ti === 0) bonus += 5;                                      // prefix
-    if (ti > 0 && /[\/_\-\s.]/.test(t[ti - 1])) bonus += 3;        // post-separator
-    if (ti === lastMatchIndex + 1) bonus += 2;                     // consecutive
+    if (ti > 0 && /[\/_\-\s.]/.test(t[ti - 1])) bonus += 2;        // post-separator
+    if (ti === lastMatchIndex + 1) bonus += 3;                     // consecutive
     score += bonus;
     lastMatchIndex = ti;
     qi++;

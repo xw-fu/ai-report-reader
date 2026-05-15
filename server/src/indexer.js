@@ -21,6 +21,10 @@ function isReportFile(name) {
   return EXTS.has(extOf(name));
 }
 
+function idFor(relPosix) {
+  return createHash("sha1").update(relPosix).digest("hex").slice(0, 12);
+}
+
 export async function scanRoot(rootPath) {
   const out = [];
   await walk(rootPath, rootPath, out);
@@ -63,7 +67,7 @@ export async function buildReport(absPath, rootPath) {
     type === "html" ? parseHtmlTitle(head) : parseMdTitle(head);
   const title = parsed ?? basename(absPath);
 
-  const id = createHash("sha1").update(relPosix).digest("hex").slice(0, 12);
+  const id = idFor(relPosix);
 
   return {
     id,
@@ -102,10 +106,6 @@ export async function createIndex(rootPath, { watch = true } = {}) {
       if (!isReportFile(name)) return;
       try {
         const r = await buildReport(absPath, rootPath);
-        // remove any prior entry with same relPath in case of stale id
-        for (const [id, prev] of map) {
-          if (prev.relPath === r.relPath && id !== r.id) map.delete(id);
-        }
         map.set(r.id, r);
       } catch (err) {
         console.warn(`[indexer] watcher failed to upsert ${absPath}:`, err.message);
@@ -116,7 +116,7 @@ export async function createIndex(rootPath, { watch = true } = {}) {
       const name = basename(absPath);
       if (!isReportFile(name)) return;
       const relPosix = toPosix(relative(rootPath, absPath));
-      const id = createHash("sha1").update(relPosix).digest("hex").slice(0, 12);
+      const id = idFor(relPosix);
       map.delete(id);
     };
 

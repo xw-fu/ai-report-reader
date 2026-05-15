@@ -1,4 +1,4 @@
-import { rawUrl } from "../api";
+import { rawUrl } from "../../api";
 
 export function HtmlViewer({ id }: { id: string }) {
   return (
@@ -6,7 +6,7 @@ export function HtmlViewer({ id }: { id: string }) {
       src={rawUrl(id)}
       title="report"
       sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-      className="h-full w-full border-0"
+      className="h-full w-full border-0 bg-white"
     />
   );
 }

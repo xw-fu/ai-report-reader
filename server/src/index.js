@@ -55,9 +55,23 @@ async function main() {
     }
   });
 
+  server.on("error", (err) => {
+    if (err.code === "EADDRINUSE") {
+      console.error(`Error: port ${port} is already in use. Try --port <other>.`);
+    } else if (err.code === "EACCES") {
+      console.error(`Error: permission denied to bind port ${port}. Try a port >= 1024.`);
+    } else {
+      console.error(`Error: ${err.message}`);
+    }
+    indexer.close().finally(() => process.exit(1));
+  });
+
+  let shuttingDown = false;
   for (const sig of ["SIGINT", "SIGTERM"]) {
     process.on(sig, async () => {
-      server.close();
+      if (shuttingDown) return;
+      shuttingDown = true;
+      await new Promise((resolve) => server.close(resolve));
       await indexer.close();
       process.exit(0);
     });

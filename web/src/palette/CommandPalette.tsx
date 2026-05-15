@@ -36,14 +36,26 @@ export function CommandPalette({ open, reports, onSelect, onClose }: Props) {
     if (active >= matches.length) setActive(0);
   }, [matches.length, active]);
 
+  // Capture Escape at the window level (capture phase) so global hotkey
+  // handlers above us never see it. React 18 eagerly flushes setState during
+  // discrete events, which would otherwise let any window keydown listener
+  // observe the post-close state and fire its own action.
+  useEffect(() => {
+    if (!open) return;
+    const onWindowKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onWindowKey, { capture: true });
+    return () => window.removeEventListener("keydown", onWindowKey, { capture: true });
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      onClose();
-      return;
-    }
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setActive((a) => Math.min(a + 1, matches.length - 1));

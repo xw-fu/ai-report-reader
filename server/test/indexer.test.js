@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm, realpath } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { scanRoot, buildReport } from "../src/indexer.js";
@@ -7,7 +7,7 @@ import { scanRoot, buildReport } from "../src/indexer.js";
 let root;
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "rr-"));
+  root = await realpath(await mkdtemp(join(tmpdir(), "rr-")));
 });
 
 afterEach(async () => {

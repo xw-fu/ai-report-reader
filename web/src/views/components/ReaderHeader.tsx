@@ -42,7 +42,7 @@ export function ReaderHeader({ report, mode }: Props) {
       <div className="ml-auto flex items-center gap-1">
         <Button
           variant="ghost"
-          aria-label="Pin"
+          aria-label={pinned ? "Unpin" : "Pin"}
           aria-pressed={pinned}
           onClick={() => togglePin(report.id)}
           title={pinned ? "Unpin" : "Pin"}

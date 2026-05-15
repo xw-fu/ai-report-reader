@@ -131,6 +131,7 @@ export async function createIndex(rootPath, { watch = true } = {}) {
   }
 
   return {
+    rootPath,
     list() {
       return [...map.values()].sort((a, b) => b.mtime - a.mtime);
     },

@@ -4,3 +4,40 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    --bg:         245 244 237;
+    --panel:      250 250 247;
+    --nav:        239 237 227;
+    --border:     229 226 214;
+    --ink:         31  30  29;
+    --muted:      122 119 113;
+    --accent:     204 120  92;
+    --accent-bg:  244 227 218;
+    --html-bg:    232 220 211;
+    --html-fg:    154  79  56;
+    --md-bg:      221 227 212;
+    --md-fg:       63  89  51;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:         38  38  36;
+      --panel:      44  43  41;
+      --nav:        31  30  29;
+      --border:     58  56  53;
+      --ink:       240 238 230;
+      --muted:     138 135 128;
+      --accent:    204 120  92;
+      --accent-bg:  61  42  33;
+      --html-bg:    74  51  42;
+      --html-fg:   232 154 130;
+      --md-bg:      44  53  39;
+      --md-fg:     166 196 144;
+    }
+  }
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-bg text-ink font-sans text-base antialiased;
+  }
+}

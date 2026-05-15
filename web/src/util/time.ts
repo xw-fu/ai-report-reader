@@ -1,9 +1,9 @@
 const UNITS: [number, string][] = [
-  [60_000, "s"],
-  [3_600_000, "m"],
-  [86_400_000, "h"],
-  [2_592_000_000, "d"],
-  [31_536_000_000, "mo"],
+  [60_000, "m"],
+  [3_600_000, "h"],
+  [86_400_000, "d"],
+  [2_592_000_000, "mo"],
+  [31_536_000_000, "y"],
 ];
 
 export function relativeTime(mtime: number, now = Date.now()): string {
@@ -13,10 +13,9 @@ export function relativeTime(mtime: number, now = Date.now()): string {
     const [thisUnit, label] = UNITS[i];
     const [nextUnit] = UNITS[i + 1];
     if (diff < nextUnit) {
-      const value = Math.floor(diff / thisUnit);
-      return `${value}${label} ago`;
+      return `${Math.floor(diff / thisUnit)}${label} ago`;
     }
   }
-  const [yearUnit] = UNITS[UNITS.length - 1];
-  return `${Math.floor(diff / yearUnit)}y ago`;
+  const [lastUnit, lastLabel] = UNITS[UNITS.length - 1];
+  return `${Math.floor(diff / lastUnit)}${lastLabel} ago`;
 }

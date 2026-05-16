@@ -81,7 +81,7 @@ export function LeftNav({ reports, pinnedCount, lastFetchedAt, collapsed, onOpen
             {folders.map(([name, count]) => (
               <NavItem
                 key={name || "/"}
-                to={`/folder/${encodeURIComponent(name)}`}
+                to={name ? `/folder/${encodeURIComponent(name)}` : "/all"}
                 icon="📁"
                 label={name || "/"}
                 count={count}

@@ -48,6 +48,11 @@ export function BrowseView({ scope }: Props) {
     scope === "pinned"  ? "Pinned" :
     scope === "recent"  ? "Recently viewed" :
     `Folder: ${folderName ?? ""}`;
+  const basePath =
+    scope === "folder" && folderName != null ? `/folder/${encodeURIComponent(folderName)}` :
+    scope === "pinned" ? "/pinned" :
+    scope === "recent" ? "/recent" :
+    "/all";
 
   return (
     <div className="grid h-full grid-cols-[280px_1fr] min-h-0">
@@ -56,6 +61,7 @@ export function BrowseView({ scope }: Props) {
         selectedId={params.id ?? null}
         scopeLabel={scopeLabel}
         total={reports.length}
+        basePath={basePath}
       />
       {params.id ? (
         <ReaderPane report={selected} loading={loading} mode="browse" />

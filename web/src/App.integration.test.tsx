@@ -43,4 +43,16 @@ describe("App routing", () => {
     await user.keyboard("{Escape}");
     expect(window.location.pathname).toMatch(/^\/all/);
   });
+
+  it("clicking a second report from the list replaces the selected id, not appends", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByRole("link", { name: /All reports/i }));
+    await user.click(await screen.findByText("Q3 Revenue"));
+    expect(window.location.pathname).toBe("/all/a");
+
+    await user.click(screen.getByText("Customer Feedback"));
+    expect(window.location.pathname).toBe("/all/b");
+  });
 });

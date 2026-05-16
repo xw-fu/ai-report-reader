@@ -10,9 +10,10 @@ type Props = {
   selectedId: string | null;
   scopeLabel: string;
   total: number;
+  basePath: string;
 };
 
-export function ListPane({ reports, selectedId, scopeLabel, total }: Props) {
+export function ListPane({ reports, selectedId, scopeLabel, total, basePath }: Props) {
   const navigate = useNavigate();
   const { isPinned, togglePin } = usePinned();
 
@@ -36,7 +37,7 @@ export function ListPane({ reports, selectedId, scopeLabel, total }: Props) {
                   "flex items-start gap-2 border-b border-border/60 px-3 py-2 cursor-pointer",
                   active ? "bg-accent-bg border-l-2 border-l-accent" : "hover:bg-bg",
                 ].join(" ")}
-                onClick={() => navigate(`./${r.id}`, { relative: "path" })}
+                onClick={() => navigate(`${basePath}/${r.id}`)}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">

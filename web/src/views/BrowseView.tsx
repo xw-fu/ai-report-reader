@@ -55,7 +55,7 @@ export function BrowseView({ scope }: Props) {
     "/all";
 
   return (
-    <div className="grid h-full grid-cols-[280px_1fr] grid-rows-1 min-h-0">
+    <div className="grid h-full grid-cols-[280px_minmax(0,1fr)] grid-rows-1 min-h-0">
       <ListPane
         reports={scoped}
         selectedId={params.id ?? null}

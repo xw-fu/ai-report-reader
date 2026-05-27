@@ -30,7 +30,7 @@ export function MarkdownViewer({ id }: { id: string }) {
 
   return (
     <article
-      className="prose prose-sm mx-auto max-w-3xl px-6 py-8
+      className="prose prose-sm dark:prose-invert mx-auto max-w-3xl px-6 py-8
                  prose-headings:font-serif prose-headings:text-ink
                  prose-p:text-ink prose-li:text-ink
                  prose-a:text-accent prose-a:no-underline hover:prose-a:underline

@@ -10,3 +10,4 @@ web/vite.config.d.ts
 web/coverage/
 reports/
 docs/
+!docs/superpowers/

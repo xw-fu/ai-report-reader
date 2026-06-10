@@ -11,3 +11,4 @@ web/coverage/
 reports/
 docs/
 !docs/superpowers/
+.worktrees/

@@ -37,9 +37,9 @@ describe("GET /api/sources", () => {
   it("lists all sources with report counts", async () => {
     const res = await request(app).get("/api/sources");
     expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(2);
+    expect(res.body.sources).toHaveLength(2);
 
-    const src1 = res.body.find(s => s.id === "src1");
+    const src1 = res.body.sources.find(s => s.id === "src1");
     expect(src1).toMatchObject({
       id: "src1",
       label: "Source One",
@@ -48,7 +48,7 @@ describe("GET /api/sources", () => {
       reportCount: 2
     });
 
-    const src2 = res.body.find(s => s.id === "src2");
+    const src2 = res.body.sources.find(s => s.id === "src2");
     expect(src2).toMatchObject({
       id: "src2",
       label: "Source Two",
@@ -77,16 +77,16 @@ describe("POST /api/sources", () => {
       .send({ path: newRoot, label: "New Source", watch: true });
 
     expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({
+    expect(res.body.source).toMatchObject({
       label: "New Source",
       path: newRoot,
       watch: true
     });
-    expect(res.body.id).toMatch(/^[0-9a-f]{12}$/);
+    expect(res.body.source.id).toMatch(/^[0-9a-f]{12}$/);
 
     // Verify it was actually added
     const listRes = await request(app).get("/api/sources");
-    expect(listRes.body).toHaveLength(3);
+    expect(listRes.body.sources).toHaveLength(3);
   });
 
   it("converts relative path to absolute", async () => {
@@ -95,7 +95,7 @@ describe("POST /api/sources", () => {
       .send({ path: ".", label: "Current Dir", watch: false });
 
     expect(res.status).toBe(201);
-    expect(res.body.path).toMatch(/^\//); // absolute path
+    expect(res.body.source.path).toMatch(/^\//); // absolute path
   });
 
   it("validates path exists", async () => {
@@ -135,8 +135,8 @@ describe("DELETE /api/sources/:id", () => {
 
     // Verify it was removed
     const listRes = await request(app).get("/api/sources");
-    expect(listRes.body).toHaveLength(1);
-    expect(listRes.body[0].id).toBe("src1");
+    expect(listRes.body.sources).toHaveLength(1);
+    expect(listRes.body.sources[0].id).toBe("src1");
   });
 
   it("returns 404 for unknown source", async () => {
@@ -153,7 +153,7 @@ describe("PATCH /api/sources/:id", () => {
       .send({ label: "Updated Label" });
 
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({
+    expect(res.body.source).toMatchObject({
       id: "src1",
       label: "Updated Label",
       path: root1,
@@ -167,7 +167,7 @@ describe("PATCH /api/sources/:id", () => {
       .send({ watch: true });
 
     expect(res.status).toBe(200);
-    expect(res.body.watch).toBe(true);
+    expect(res.body.source.watch).toBe(true);
   });
 
   it("updates both label and watch", async () => {
@@ -176,7 +176,7 @@ describe("PATCH /api/sources/:id", () => {
       .send({ label: "New Label", watch: true });
 
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({
+    expect(res.body.source).toMatchObject({
       id: "src1",
       label: "New Label",
       watch: true
@@ -198,8 +198,8 @@ describe("PATCH /api/sources/:id", () => {
       .send({ path: "/new/path", label: "Changed" });
 
     expect(res.status).toBe(200);
-    expect(res.body.path).toBe(root1); // unchanged
-    expect(res.body.label).toBe("Changed");
+    expect(res.body.source.path).toBe(root1); // unchanged
+    expect(res.body.source.label).toBe("Changed");
   });
 });
 
@@ -224,7 +224,7 @@ describe("GET /api/reports with source filter", () => {
       .post("/api/sources")
       .send({ path: emptyRoot, label: "Empty", watch: false });
 
-    const sources = (await request(app).get("/api/sources")).body;
+    const sources = (await request(app).get("/api/sources")).body.sources;
     const emptySrc = sources.find(s => s.label === "Empty");
 
     const res = await request(app).get(`/api/reports?source=${emptySrc.id}`);

@@ -206,7 +206,7 @@ describe("PATCH /api/sources/:id - label validation", () => {
         .send({ label: "  New Label  " });
 
       expect(res.status).toBe(200);
-      expect(res.body.label).toBe("New Label");
+      expect(res.body.source.label).toBe("New Label");
 
       await manager.close();
     } finally {

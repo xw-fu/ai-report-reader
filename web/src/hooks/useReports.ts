@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { fetchReports, type Report } from "../api";
+import { type Report } from "../api";
 
 type State =
   | { status: "loading"; reports: Report[]; lastFetchedAt: number | null }
   | { status: "ready"; reports: Report[]; lastFetchedAt: number }
   | { status: "error"; reports: Report[]; lastFetchedAt: number | null; error: string };
 
-export function useReports() {
+export function useReports(sourceId?: string | null) {
   const [state, setState] = useState<State>({
     status: "loading",
     reports: [],
@@ -15,8 +15,11 @@ export function useReports() {
 
   const load = useCallback(async () => {
     try {
-      const reports = await fetchReports();
-      setState({ status: "ready", reports, lastFetchedAt: Date.now() });
+      const url = sourceId ? `/api/reports?source=${sourceId}` : "/api/reports";
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+      const data = await res.json();
+      setState({ status: "ready", reports: data.reports || data, lastFetchedAt: Date.now() });
     } catch (e) {
       setState((prev) => ({
         status: "error",
@@ -25,7 +28,7 @@ export function useReports() {
         error: e instanceof Error ? e.message : String(e),
       }));
     }
-  }, []);
+  }, [sourceId]);
 
   useEffect(() => {
     void load();

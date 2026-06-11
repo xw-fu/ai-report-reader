@@ -1,4 +1,0 @@
-#!/bin/sh
-# Wrapper script for bundled server
-DIR="$(cd "$(dirname "$0")" && pwd)"
-exec node "$DIR/src/index.js" "$@"

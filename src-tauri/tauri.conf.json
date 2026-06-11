@@ -66,6 +66,10 @@
       "icons/icon.icns",
       "icons/icon.png"
     ],
+    "externalBin": [
+      "binaries/server-darwin-arm64/server",
+      "binaries/server-darwin-x64/server"
+    ],
     "macOS": {
       "minimumSystemVersion": "10.15",
       "entitlements": null,

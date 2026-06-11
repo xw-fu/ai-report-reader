@@ -40,6 +40,16 @@ async fn wait_for_server_ready() -> Result<(), String> {
     ))
 }
 
+fn create_app_menu<R: tauri::Runtime>(
+    app_handle: &impl tauri::Manager<R>,
+) -> tauri::Result<tauri::menu::Menu<R>> {
+    use tauri::menu::Menu;
+
+    // Create a simple menu for the application
+    // In Tauri 2, detailed menu customization may require native menu APIs
+    Menu::new(app_handle)
+}
+
 fn main() {
     let config_dir = get_config_dir();
     let config_dir_str = config_dir.to_string_lossy().to_string();
@@ -49,6 +59,12 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             let app_handle = app.handle().clone();
+
+            // Set up menu
+            if let Ok(menu) = create_app_menu(&app_handle) {
+                let _ = app.set_menu(menu);
+            }
+
             let window = app.get_webview_window("main").unwrap();
 
             // Hide window initially until server is ready

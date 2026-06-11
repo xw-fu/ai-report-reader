@@ -1,11 +1,16 @@
 import { parseArgs } from "node:util";
 import { stat } from "node:fs/promises";
-import { resolve, dirname } from "node:path";
+import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { homedir } from "node:os";
 import { createIndex } from "./indexer.js";
 import { createApp } from "./server.js";
 
 async function main() {
+  // Setup config directory - supports custom path via APP_CONFIG_DIR env var
+  const defaultConfigDir = process.env.APP_CONFIG_DIR || join(process.cwd(), ".ai-report-reader");
+  const configPath = join(defaultConfigDir, "config.json");
+
   const { values } = parseArgs({
     options: {
       root: { type: "string" },

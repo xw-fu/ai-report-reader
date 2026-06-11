@@ -86,11 +86,14 @@ async function readHead(absPath, limit) {
   return buf.slice(0, limit).toString("utf8");
 }
 
-export async function createIndex(rootPath, { watch = true } = {}) {
+export async function createIndex(rootPath, { watch = true, sourceId = null } = {}) {
   const map = new Map();
 
   const initial = await scanRoot(rootPath);
-  for (const r of initial) map.set(r.id, r);
+  for (const r of initial) {
+    if (sourceId) r.sourceId = sourceId;
+    map.set(r.id, r);
+  }
 
   let watcher = null;
   if (watch) {
@@ -106,6 +109,7 @@ export async function createIndex(rootPath, { watch = true } = {}) {
       if (!isReportFile(name)) return;
       try {
         const r = await buildReport(absPath, rootPath);
+        if (sourceId) r.sourceId = sourceId;
         map.set(r.id, r);
       } catch (err) {
         console.warn(`[indexer] watcher failed to upsert ${absPath}:`, err.message);

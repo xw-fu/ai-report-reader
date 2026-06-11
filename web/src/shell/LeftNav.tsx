@@ -13,9 +13,10 @@ type Props = {
   lastFetchedAt: number | null;
   collapsed: boolean;
   onOpenPalette?: () => void;
+  bare?: boolean;
 };
 
-export function LeftNav({ reports, pinnedCount, lastFetchedAt, collapsed, onOpenPalette }: Props) {
+export function LeftNav({ reports, pinnedCount, lastFetchedAt, collapsed, onOpenPalette, bare = false }: Props) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get("q") ?? "");
@@ -48,8 +49,8 @@ export function LeftNav({ reports, pinnedCount, lastFetchedAt, collapsed, onOpen
     );
   }
 
-  return (
-    <nav className="flex h-full w-[220px] flex-col border-r border-border bg-nav">
+  const content = (
+    <>
       <div className="px-3 py-3">
         <div className="font-serif text-lg font-semibold tracking-tight">Reports</div>
       </div>
@@ -125,6 +126,16 @@ export function LeftNav({ reports, pinnedCount, lastFetchedAt, collapsed, onOpen
           placeholder="Filter list…"
         />
       </div>
+    </>
+  );
+
+  if (bare) {
+    return content;
+  }
+
+  return (
+    <nav className="flex h-full w-[220px] flex-col border-r border-border bg-nav">
+      {content}
     </nav>
   );
 }

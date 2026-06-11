@@ -4,6 +4,7 @@ import type { Report } from "../api";
 import { useReports } from "../hooks/useReports";
 import { usePinned } from "../hooks/usePinned";
 import { useRecentlyViewed } from "../hooks/useRecentlyViewed";
+import { useSelectedSource } from "../App";
 import { ListPane } from "./components/ListPane";
 import { ReaderPane } from "./components/ReaderPane";
 import { EmptyState } from "../ui/EmptyState";
@@ -15,7 +16,8 @@ type Props = { scope: BrowseScope };
 export function BrowseView({ scope }: Props) {
   const params = useParams<{ name?: string; id?: string }>();
   const [search] = useSearchParams();
-  const { reports, loading } = useReports();
+  const { selectedSourceId } = useSelectedSource();
+  const { reports, loading } = useReports(selectedSourceId);
   const { ids: pinnedIds } = usePinned();
   const { entries: recent } = useRecentlyViewed();
 

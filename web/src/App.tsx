@@ -1,16 +1,53 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { BrowserRouter, Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import { AppShell } from "./shell/AppShell";
 import { HomeView } from "./views/HomeView";
 import { BrowseView } from "./views/BrowseView";
 import { FocusView } from "./views/FocusView";
+import { SettingsView } from "./views/SettingsView";
 import { CommandPalette } from "./palette/CommandPalette";
 import { useReports } from "./hooks/useReports";
+
+interface SourceContextType {
+  selectedSourceId: string | null;
+  setSelectedSourceId: (id: string | null) => void;
+}
+
+const SourceContext = createContext<SourceContextType>({
+  selectedSourceId: null,
+  setSelectedSourceId: () => {},
+});
+
+export function useSelectedSource() {
+  return useContext(SourceContext);
+}
+
+function SourceProvider({ children }: { children: ReactNode }) {
+  const [selectedSourceId, setSelectedSourceId] = useState<string | null>(() => {
+    return localStorage.getItem("selectedSourceId");
+  });
+
+  const setSource = (id: string | null) => {
+    setSelectedSourceId(id);
+    if (id) {
+      localStorage.setItem("selectedSourceId", id);
+    } else {
+      localStorage.removeItem("selectedSourceId");
+    }
+  };
+
+  return (
+    <SourceContext.Provider value={{ selectedSourceId, setSelectedSourceId: setSource }}>
+      {children}
+    </SourceContext.Provider>
+  );
+}
 
 function ShellWithHotkeys() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { reports } = useReports();
+  const { selectedSourceId } = useSelectedSource();
+  const { reports } = useReports(selectedSourceId);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   useEffect(() => {
@@ -78,21 +115,24 @@ function ShellWithHotkeys() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<ShellWithHotkeys />}>
-          <Route path="/" element={<HomeView />} />
-          <Route path="/all" element={<BrowseView scope="all" />} />
-          <Route path="/all/:id" element={<BrowseView scope="all" />} />
-          <Route path="/folder/:name" element={<BrowseView scope="folder" />} />
-          <Route path="/folder/:name/:id" element={<BrowseView scope="folder" />} />
-          <Route path="/pinned" element={<BrowseView scope="pinned" />} />
-          <Route path="/pinned/:id" element={<BrowseView scope="pinned" />} />
-          <Route path="/recent" element={<BrowseView scope="recent" />} />
-          <Route path="/recent/:id" element={<BrowseView scope="recent" />} />
-          <Route path="/r/:id" element={<FocusView />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <SourceProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<ShellWithHotkeys />}>
+            <Route path="/" element={<HomeView />} />
+            <Route path="/all" element={<BrowseView scope="all" />} />
+            <Route path="/all/:id" element={<BrowseView scope="all" />} />
+            <Route path="/folder/:name" element={<BrowseView scope="folder" />} />
+            <Route path="/folder/:name/:id" element={<BrowseView scope="folder" />} />
+            <Route path="/pinned" element={<BrowseView scope="pinned" />} />
+            <Route path="/pinned/:id" element={<BrowseView scope="pinned" />} />
+            <Route path="/recent" element={<BrowseView scope="recent" />} />
+            <Route path="/recent/:id" element={<BrowseView scope="recent" />} />
+            <Route path="/r/:id" element={<FocusView />} />
+            <Route path="/settings" element={<SettingsView />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </SourceProvider>
   );
 }

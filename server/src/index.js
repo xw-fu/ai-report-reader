@@ -43,7 +43,7 @@ async function main() {
     process.exit(2);
   }
 
-  const indexer = await createIndex(root, { watch: true });
+  const indexer = await createIndex(root, { watch: true, configPath });
   const here = dirname(fileURLToPath(import.meta.url));
   // server/src/index.js -> ../../web/dist
   const webDist = resolve(here, "..", "..", "web", "dist");

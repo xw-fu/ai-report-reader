@@ -86,8 +86,14 @@ async function readHead(absPath, limit) {
   return buf.slice(0, limit).toString("utf8");
 }
 
-export async function createIndex(rootPath, { watch = true } = {}) {
+export async function createIndex(rootPath, { watch = true, configPath } = {}) {
   const map = new Map();
+
+  // Store configPath for potential future use (e.g., loading source configuration)
+  if (configPath) {
+    // Config path is available but not currently used
+    // Future: load config from configPath if needed
+  }
 
   const initial = await scanRoot(rootPath);
   for (const r of initial) map.set(r.id, r);

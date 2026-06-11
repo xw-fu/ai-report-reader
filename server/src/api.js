@@ -37,7 +37,7 @@ export function createApiRouter(indexer, indexerManager = null) {
     if (!manager) {
       return res.status(501).json({ error: "Source management requires IndexerManager" });
     }
-    res.json(manager.listSources());
+    res.json({ sources: manager.listSources() });
   });
 
   router.post("/api/sources", express.json(), async (req, res) => {
@@ -89,7 +89,7 @@ export function createApiRouter(indexer, indexerManager = null) {
 
     try {
       await manager.addSource(source);
-      res.status(201).json(source);
+      res.status(201).json({ source });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
@@ -134,7 +134,7 @@ export function createApiRouter(indexer, indexerManager = null) {
 
     try {
       const updated = manager.updateSource(req.params.id, updates);
-      res.json(updated);
+      res.json({ source: updated });
     } catch (err) {
       if (err.message.includes("not found")) {
         return res.status(404).json({ error: err.message });

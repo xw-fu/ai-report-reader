@@ -22,7 +22,6 @@
         "transparent": false,
         "alwaysOnTop": false,
         "hiddenTitle": false,
-        "closeOnEscape": false,
         "center": true
       }
     ],
@@ -40,13 +39,12 @@
               "allow": [{"cmd": "server-macos-arm64"}]
             },
             "dialog:allow-message",
-            "http:default",
-            "window:allow-show",
-            "window:allow-hide",
-            "window:allow-close",
-            "window:allow-set-title",
-            "window:allow-minimize",
-            "window:allow-maximize"
+            "core:window:allow-show",
+            "core:window:allow-hide",
+            "core:window:allow-close",
+            "core:window:allow-set-title",
+            "core:window:allow-minimize",
+            "core:window:allow-maximize"
           ]
         }
       ]
@@ -58,17 +56,9 @@
       "dmg",
       "app"
     ],
-    "identifier": "com.ai-report-reader",
-    "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.icns",
-      "icons/icon.png"
-    ],
+    "icon": [],
     "externalBin": [
-      "binaries/server-darwin-arm64/server",
-      "binaries/server-darwin-x64/server"
+      "binaries/server-darwin-arm64/server"
     ],
     "macOS": {
       "minimumSystemVersion": "10.15",

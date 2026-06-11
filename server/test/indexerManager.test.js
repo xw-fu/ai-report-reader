@@ -8,8 +8,10 @@ describe("IndexerManager", () => {
   let tmpDir;
   let testPath1;
   let testPath2;
+  let instances = []; // Track all instances
 
   beforeEach(() => {
+    instances = [];
     tmpDir = mkdtempSync(join(tmpdir(), "indexer-test-"));
     testPath1 = join(tmpDir, "source1");
     testPath2 = join(tmpDir, "source2");
@@ -17,12 +19,15 @@ describe("IndexerManager", () => {
     mkdirSync(testPath2);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    // Close all instances before filesystem cleanup
+    await Promise.all(instances.map(im => im.close()));
     rmSync(tmpDir, { recursive: true, force: true });
   });
 
   it("initializes with empty sources", async () => {
     const im = new IndexerManager();
+    instances.push(im);
     await im.initialize([]);
     expect(im.listSources()).toEqual([]);
   });
@@ -32,6 +37,7 @@ describe("IndexerManager", () => {
       { id: "src1", label: "Source 1", path: testPath1, watch: true }
     ];
     const im = new IndexerManager();
+    instances.push(im);
     await im.initialize(sources);
     const list = im.listSources();
     expect(list).toHaveLength(1);
@@ -41,6 +47,7 @@ describe("IndexerManager", () => {
 
   it("adds a new source", async () => {
     const im = new IndexerManager();
+    instances.push(im);
     await im.initialize([]);
     const source = { id: "new1", label: "New Source", path: testPath1, watch: true };
     await im.addSource(source);
@@ -54,6 +61,7 @@ describe("IndexerManager", () => {
       { id: "src1", label: "Source 1", path: testPath1, watch: true }
     ];
     const im = new IndexerManager();
+    instances.push(im);
     await im.initialize(sources);
     await im.removeSource("src1");
     expect(im.listSources()).toEqual([]);
@@ -67,6 +75,7 @@ describe("IndexerManager", () => {
       { id: "src2", label: "Source 2", path: testPath2, watch: false }
     ];
     const im = new IndexerManager();
+    instances.push(im);
     await im.initialize(sources);
     const reports = im.getReports();
     expect(reports).toHaveLength(2);
@@ -81,6 +90,7 @@ describe("IndexerManager", () => {
       { id: "src2", label: "Source 2", path: testPath2, watch: false }
     ];
     const im = new IndexerManager();
+    instances.push(im);
     await im.initialize(sources);
     const reports = im.getReports("src1");
     expect(reports).toHaveLength(1);
@@ -93,6 +103,7 @@ describe("IndexerManager", () => {
       { id: "src1", label: "Source 1", path: testPath1, watch: false }
     ];
     const im = new IndexerManager();
+    instances.push(im);
     await im.initialize(sources);
     const allReports = im.getReports();
     const report = im.getReport(allReports[0].id);
@@ -105,8 +116,33 @@ describe("IndexerManager", () => {
       { id: "src1", label: "Source 1", path: testPath1, watch: true }
     ];
     const im = new IndexerManager();
+    instances.push(im);
     await im.initialize(sources);
     await im.close();
     expect(im.listSources()).toEqual([]);
+  });
+
+  it("updates source metadata", async () => {
+    const sources = [
+      { id: "src1", label: "Source 1", path: testPath1, watch: true }
+    ];
+    const im = new IndexerManager();
+    instances.push(im);
+    await im.initialize(sources);
+
+    const updated = im.updateSource("src1", { label: "Updated Label", watch: false });
+    expect(updated.label).toBe("Updated Label");
+    expect(updated.watch).toBe(false);
+
+    const list = im.listSources();
+    expect(list[0].label).toBe("Updated Label");
+  });
+
+  it("throws error when updating non-existent source", async () => {
+    const im = new IndexerManager();
+    instances.push(im);
+    await im.initialize([]);
+
+    expect(() => im.updateSource("nonexistent", { label: "Foo" })).toThrow("Source nonexistent not found");
   });
 });

@@ -3,7 +3,9 @@ import request from "supertest";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { randomBytes } from "node:crypto";
 import { createIndex } from "../src/indexer.js";
+import { IndexerManager } from "../src/indexerManager.js";
 import { createApp } from "../src/server.js";
 
 let root, idx, app;
@@ -23,12 +25,43 @@ afterEach(async () => {
 });
 
 describe("GET /api/health", () => {
-  it("returns ok with root and count", async () => {
+  it("returns ok with root and count in single-source mode", async () => {
     const res = await request(app).get("/api/health");
     expect(res.status).toBe(200);
     expect(res.body.ok).toBe(true);
+    expect(res.body.mode).toBe("single-source");
     expect(res.body.count).toBe(2);
     expect(res.body.root).toBe(root);
+  });
+
+  it("returns ok with sourceCount and totalReports in multi-source mode", async () => {
+    const source1 = await mkdtemp(join(tmpdir(), "rr-source-1-"));
+    const source2 = await mkdtemp(join(tmpdir(), "rr-source-2-"));
+
+    try {
+      await writeFile(join(source1, "a.html"), "<title>Report 1</title>");
+      await writeFile(join(source2, "b.html"), "<title>Report 2</title>");
+
+      const manager = new IndexerManager();
+      const id1 = randomBytes(6).toString("hex");
+      const id2 = randomBytes(6).toString("hex");
+      await manager.addSource({ id: id1, path: source1, label: "Source 1", watch: false });
+      await manager.addSource({ id: id2, path: source2, label: "Source 2", watch: false });
+
+      const appWithManager = createApp({ indexer: null, indexerManager: manager, webDist: null });
+      const res = await request(appWithManager).get("/api/health");
+
+      expect(res.status).toBe(200);
+      expect(res.body.ok).toBe(true);
+      expect(res.body.mode).toBe("multi-source");
+      expect(res.body.sourceCount).toBe(2);
+      expect(typeof res.body.totalReports).toBe("number");
+
+      await manager.close();
+    } finally {
+      await rm(source1, { recursive: true, force: true });
+      await rm(source2, { recursive: true, force: true });
+    }
   });
 });
 
@@ -102,5 +135,82 @@ describe("GET /raw/:id", () => {
     await rm(join(root, target.relPath));
     const res = await request(app).get(`/raw/${target.id}`);
     expect(res.status).toBe(404);
+  });
+});
+
+describe("PATCH /api/sources/:id - label validation", () => {
+  it("rejects empty label", async () => {
+    const manager = new IndexerManager();
+    const source1 = await mkdtemp(join(tmpdir(), "rr-source-patch-"));
+
+    try {
+      await writeFile(join(source1, "a.html"), "<title>Report</title>");
+      const id = randomBytes(6).toString("hex");
+      await manager.addSource({ id, path: source1, label: "Original Label", watch: false });
+      const sources = manager.listSources();
+      const sourceId = sources[0].id;
+
+      const appWithManager = createApp({ indexer: null, indexerManager: manager, webDist: null });
+      const res = await request(appWithManager)
+        .patch(`/api/sources/${sourceId}`)
+        .send({ label: "" });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("label cannot be empty");
+
+      await manager.close();
+    } finally {
+      await rm(source1, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects whitespace-only label", async () => {
+    const manager = new IndexerManager();
+    const source1 = await mkdtemp(join(tmpdir(), "rr-source-patch-ws-"));
+
+    try {
+      await writeFile(join(source1, "a.html"), "<title>Report</title>");
+      const id = randomBytes(6).toString("hex");
+      await manager.addSource({ id, path: source1, label: "Original Label", watch: false });
+      const sources = manager.listSources();
+      const sourceId = sources[0].id;
+
+      const appWithManager = createApp({ indexer: null, indexerManager: manager, webDist: null });
+      const res = await request(appWithManager)
+        .patch(`/api/sources/${sourceId}`)
+        .send({ label: "   " });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("label cannot be empty");
+
+      await manager.close();
+    } finally {
+      await rm(source1, { recursive: true, force: true });
+    }
+  });
+
+  it("accepts and trims valid label", async () => {
+    const manager = new IndexerManager();
+    const source1 = await mkdtemp(join(tmpdir(), "rr-source-patch-valid-"));
+
+    try {
+      await writeFile(join(source1, "a.html"), "<title>Report</title>");
+      const id = randomBytes(6).toString("hex");
+      await manager.addSource({ id, path: source1, label: "Original Label", watch: false });
+      const sources = manager.listSources();
+      const sourceId = sources[0].id;
+
+      const appWithManager = createApp({ indexer: null, indexerManager: manager, webDist: null });
+      const res = await request(appWithManager)
+        .patch(`/api/sources/${sourceId}`)
+        .send({ label: "  New Label  " });
+
+      expect(res.status).toBe(200);
+      expect(res.body.label).toBe("New Label");
+
+      await manager.close();
+    } finally {
+      await rm(source1, { recursive: true, force: true });
+    }
   });
 });

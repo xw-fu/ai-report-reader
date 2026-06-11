@@ -46,11 +46,14 @@ export function createApiRouter(indexer, indexerManager = null) {
       return res.status(501).json({ error: "Source management requires IndexerManager" });
     }
 
-    const { path, label, watch = false } = req.body;
+    const { path, label, watch } = req.body;
 
     if (!path) {
       return res.status(400).json({ error: "path is required" });
     }
+
+    // Strict boolean validation for watch
+    const watchValue = watch === true;
 
     // Convert to absolute path
     const absPath = resolve(path);
@@ -81,7 +84,7 @@ export function createApiRouter(indexer, indexerManager = null) {
       id,
       path: absPath,
       label: label || absPath,
-      watch
+      watch: watchValue
     };
 
     try {
@@ -119,10 +122,14 @@ export function createApiRouter(indexer, indexerManager = null) {
     const updates = {};
 
     if (label !== undefined) {
-      updates.label = label;
+      const trimmed = String(label).trim();
+      if (!trimmed) {
+        return res.status(400).json({ error: "label cannot be empty" });
+      }
+      updates.label = trimmed;
     }
     if (watch !== undefined) {
-      updates.watch = watch;
+      updates.watch = watch === true;
     }
 
     try {
@@ -137,11 +144,24 @@ export function createApiRouter(indexer, indexerManager = null) {
   });
 
   router.get("/api/health", (req, res) => {
-    res.json({
-      ok: true,
-      root: indexer.rootPath,
-      count: indexer.count(),
-    });
+    const manager = getManager();
+
+    if (manager) {
+      const sources = manager.listSources();
+      res.json({
+        ok: true,
+        mode: "multi-source",
+        sourceCount: sources.length,
+        totalReports: sources.reduce((sum, s) => sum + (s.reportCount || 0), 0)
+      });
+    } else {
+      res.json({
+        ok: true,
+        mode: "single-source",
+        root: indexer.rootPath,
+        count: indexer.count()
+      });
+    }
   });
 
   router.get("/api/reports", (req, res) => {

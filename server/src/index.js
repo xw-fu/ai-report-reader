@@ -12,7 +12,9 @@ async function main() {
 
   const { values } = parseArgs({
     options: {
-      port: { type: "string", default: "5174" },
+      // Default to the PORT env var (set by the macOS app when it picks a free
+      // port) and fall back to 5174; an explicit --port always overrides.
+      port: { type: "string", default: process.env.PORT || "5174" },
     },
     allowPositionals: false,
   });

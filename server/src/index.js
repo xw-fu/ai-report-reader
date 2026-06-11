@@ -2,35 +2,16 @@ import { parseArgs } from "node:util";
 import { stat } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createIndex } from "./indexer.js";
+import { loadIndexerManager } from "./persistence.js";
 import { createApp } from "./server.js";
 
 async function main() {
   const { values } = parseArgs({
     options: {
-      root: { type: "string" },
       port: { type: "string", default: "5174" },
     },
     allowPositionals: false,
   });
-
-  if (!values.root) {
-    console.error("Error: --root <dir> is required");
-    process.exit(2);
-  }
-
-  const root = resolve(values.root);
-  let st;
-  try {
-    st = await stat(root);
-  } catch {
-    console.error(`Error: --root ${root} does not exist`);
-    process.exit(2);
-  }
-  if (!st.isDirectory()) {
-    console.error(`Error: --root ${root} is not a directory`);
-    process.exit(2);
-  }
 
   const port = Number(values.port);
   if (!Number.isInteger(port) || port <= 0 || port > 65535) {
@@ -38,18 +19,25 @@ async function main() {
     process.exit(2);
   }
 
-  const indexer = await createIndex(root, { watch: true });
+  const indexerManager = await loadIndexerManager();
+  const sources = indexerManager.listSources();
+  const totalReports = sources.reduce((sum, s) => sum + s.reportCount, 0);
+
   const here = dirname(fileURLToPath(import.meta.url));
   // server/src/index.js -> ../../web/dist
   const webDist = resolve(here, "..", "..", "web", "dist");
   const webDistExists = await stat(webDist).then((s) => s.isDirectory()).catch(() => false);
 
-  const app = createApp({ indexer, webDist: webDistExists ? webDist : null });
+  const app = createApp({ indexerManager, webDist: webDistExists ? webDist : null });
 
   const server = app.listen(port, "127.0.0.1", () => {
-    console.log(
-      `Watching ${root} (${indexer.count()} reports). Open http://localhost:${port}`,
-    );
+    if (sources.length === 0) {
+      console.log(`No sources configured. Open http://localhost:${port} to add sources.`);
+    } else {
+      console.log(
+        `Loaded ${sources.length} source(s) with ${totalReports} total report(s). Open http://localhost:${port}`,
+      );
+    }
     if (!webDistExists) {
       console.log("(web bundle not built — run `npm run build`)");
     }
@@ -63,7 +51,7 @@ async function main() {
     } else {
       console.error(`Error: ${err.message}`);
     }
-    indexer.close().finally(() => process.exit(1));
+    indexerManager.close().finally(() => process.exit(1));
   });
 
   let shuttingDown = false;
@@ -72,7 +60,7 @@ async function main() {
       if (shuttingDown) return;
       shuttingDown = true;
       await new Promise((resolve) => server.close(resolve));
-      await indexer.close();
+      await indexerManager.close();
       process.exit(0);
     });
   }

@@ -8,11 +8,14 @@ markdown reports from a single root directory tree.
 ```bash
 npm install
 npm run build
-npm start -- --root /path/to/reports
-# then open http://localhost:5174
+npm start
+# Server starts with no sources configured
+# Open http://localhost:5174 and go to Settings to add source paths
 ```
 
 Optional: `--port 5180`.
+
+**Note:** The `--root` argument has been removed. Manage source paths through the Settings page in the UI.
 
 ## Development
 

@@ -2,12 +2,22 @@
   "name": "ai-report-reader",
   "private": true,
   "type": "module",
-  "workspaces": ["server", "web"],
+  "workspaces": [
+    "server",
+    "web"
+  ],
   "scripts": {
     "dev:server": "npm --workspace server run dev",
     "dev:web": "npm --workspace web run dev",
     "build": "npm --workspace web run build",
     "start": "node server/src/index.js",
-    "test": "npm --workspace server run test && npm --workspace web run test"
+    "test": "npm --workspace server run test && npm --workspace web run test",
+    "bundle:server": "node scripts/bundle-server.js",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "npm run build && npm run bundle:server && tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.11.2"
   }
 }

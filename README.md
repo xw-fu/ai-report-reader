@@ -3,7 +3,33 @@
 A small local web service to list, search, and view AI-generated HTML and
 markdown reports from a single root directory tree.
 
-## Quick start
+Available as a command-line tool or native macOS application.
+
+## macOS Application
+
+The AI Report Reader is packaged as a native macOS app built with Tauri.
+
+### Quick start
+
+```bash
+npm install
+npm run tauri build
+# Find the .dmg installer in src-tauri/target/release/bundle/dmg/
+```
+
+Or run in development mode:
+
+```bash
+npm install
+npm run tauri dev
+```
+
+The app bundles the backend server and launches it automatically. On first run,
+select your reports root directory through the file picker in the Settings.
+
+## Command-line Tool
+
+For server-only mode:
 
 ```bash
 npm install
@@ -18,6 +44,18 @@ Optional: `--port 5180`.
 **Note:** The `--root` argument has been removed. Manage source paths through the Settings page in the UI.
 
 ## Development
+
+### Tauri App Development
+
+```bash
+npm install
+npm run tauri dev
+```
+
+The Tauri CLI will start the frontend Vite dev server and the backend server
+together, with the app window opening automatically.
+
+### Web-only Development (no Tauri)
 
 Two terminals:
 
@@ -38,6 +76,8 @@ npm test
 
 ## Notes
 
+### General
+
 - Bound to `127.0.0.1`. Not safe to expose on a network.
 - HTML reports render in an iframe with `allow-scripts allow-same-origin
   allow-forms allow-popups` — embedded scripts and charts will run.
@@ -45,3 +85,10 @@ npm test
   Ignores dotfiles and dotdirs.
 - The collection is held in memory; designed for ≤200 reports.
 - File changes (add/edit/delete) are picked up by chokidar within ~1s.
+
+### macOS App
+
+- The app bundles the entire backend server and launches it as a sidecar process.
+- The bundled server is a standalone binary; no Node.js required to run the app.
+- Application data (current root directory, window state) is persisted.
+- The app uses the system file picker for selecting directories.

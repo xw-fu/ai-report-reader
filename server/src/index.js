@@ -1,11 +1,15 @@
 import { parseArgs } from "node:util";
 import { stat } from "node:fs/promises";
-import { resolve, dirname } from "node:path";
+import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadIndexerManager } from "./persistence.js";
 import { createApp } from "./server.js";
 
 async function main() {
+  // Setup config directory - supports custom path via APP_CONFIG_DIR env var
+  const defaultConfigDir = process.env.APP_CONFIG_DIR || join(process.cwd(), ".ai-report-reader");
+  const configPath = join(defaultConfigDir, "config.json");
+
   const { values } = parseArgs({
     options: {
       port: { type: "string", default: "5174" },
@@ -19,7 +23,7 @@ async function main() {
     process.exit(2);
   }
 
-  const indexerManager = await loadIndexerManager();
+  const indexerManager = await loadIndexerManager(configPath);
   const sources = indexerManager.listSources();
   const totalReports = sources.reduce((sum, s) => sum + s.reportCount, 0);
 

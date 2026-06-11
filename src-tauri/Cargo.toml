@@ -1,0 +1,31 @@
+[package]
+name = "ai-report-reader"
+version = "0.1.0"
+description = "AI Report Reader"
+authors = ["you"]
+license = ""
+repository = ""
+default-run = "ai-report-reader"
+edition = "2021"
+rust-version = "1.60"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-shell = "2"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.11", features = ["json"] }
+log = "0.4"
+env_logger = "0.11"
+chrono = "0.4"
+
+[features]
+# this feature is used for production builds where `devPath` points to the filesystem
+# and assets are embedded into the binary
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

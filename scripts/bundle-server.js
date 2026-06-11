@@ -70,13 +70,22 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 exec node "$DIR/src/index.js" "$@"
 `;
   await import("fs/promises").then((fs) =>
-    fs.writeFile(`${serverDist}/server`, wrapperScript)
+    fs.writeFile(`${serverDist}/server`, wrapperScript, { mode: 0o755 })
   );
 
-  // Make wrapper executable
-  await execAsync(`chmod +x ${serverDist}/server`);
+  // Verify executable permissions
+  try {
+    const { stdout } = await execAsync(`ls -l ${serverDist}/server`);
+    console.log(`  Wrapper permissions: ${stdout.trim()}`);
+
+    // Double-check and force if needed
+    await execAsync(`chmod +x ${serverDist}/server`);
+  } catch (e) {
+    console.warn(`  Warning: Could not verify permissions: ${e.message}`);
+  }
 
   console.log(`✓ Server bundled to ${OUTPUT_PATH}`);
+  console.log(`  Wrapper script: ${OUTPUT_PATH}/server (executable)`);
   console.log(`  Run with: ${OUTPUT_PATH}/server --root <dir> --port <port>`);
 }
 

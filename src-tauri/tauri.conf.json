@@ -27,15 +27,18 @@
       }
     ],
     "security": {
-      "csp": null,
+      "csp": "default-src 'self'; connect-src 'self' http://localhost:5174; img-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'",
       "capabilities": [
         {
           "identifier": "main-capability",
           "description": "Main app capabilities",
           "permissions": [
             "core:default",
-            "shell:allow-execute",
-            "shell:allow-spawn",
+            "shell:allow-open",
+            {
+              "identifier": "shell:allow-execute",
+              "allow": [{"cmd": "server-macos-arm64"}]
+            },
             "dialog:allow-message",
             "http:default",
             "window:allow-show",

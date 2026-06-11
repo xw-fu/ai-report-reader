@@ -15,7 +15,7 @@
     "bundle:server": "node scripts/bundle-server.js",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "npm run build && npm run bundle:server && tauri build"
+    "tauri:build": "npm run build && npm run bundle:server && node scripts/tauri-build.js"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.11.2",

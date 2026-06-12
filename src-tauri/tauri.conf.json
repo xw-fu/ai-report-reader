@@ -66,6 +66,9 @@
     "externalBin": [
       "binaries/server-macos-arm64"
     ],
+    "resources": {
+      "../web/dist": "web-dist"
+    },
     "macOS": {
       "minimumSystemVersion": "10.15",
       "entitlements": null,

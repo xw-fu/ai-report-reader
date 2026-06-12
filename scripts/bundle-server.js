@@ -115,8 +115,10 @@ async function bundle() {
   //      JS blob, so mark it external. chokidar falls back to fs.watch when it
   //      is missing (require is wrapped in a try/catch upstream).
   //    - import.meta.url is shimmed for CJS so server/src/index.js's webDist
-  //      lookup resolves (it will simply not find ../../web/dist, which is the
-  //      intended behavior under Tauri — the UI is served by the webview).
+  //      fallback lookup resolves. Inside the .app that relative ../../web/dist
+  //      path won't exist; instead the macOS app ships web/dist as a bundle
+  //      resource and passes its path via the WEB_DIST env var, so the sidecar
+  //      serves the SPA on its own origin (the webview is navigated there).
   console.log("[1/6] esbuild bundle...");
   await esbuild.build({
     entryPoints: ["server/src/index.js"],

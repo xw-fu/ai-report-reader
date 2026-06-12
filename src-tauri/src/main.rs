@@ -171,13 +171,26 @@ fn main() {
             // Spawn server sidecar
             info!("Starting server sidecar on port {}...", server_port);
             let shell = app_handle.shell();
-            let sidecar_command = shell
+            let mut sidecar_command = shell
                 .sidecar("server-macos-arm64")
-                .expect("failed to create server sidecar");
+                .expect("failed to create server sidecar")
+                .env("APP_CONFIG_DIR", &config_dir_str)
+                .env("PORT", server_port.to_string());
+
+            // The built web UI ships as a bundle resource (see tauri.conf.json
+            // "resources"); tell the sidecar where it is so it can serve the SPA
+            // itself. The webview is then pointed at the server's own origin (see
+            // navigate() below), keeping the page and its /api + /raw requests
+            // same-origin. In `tauri dev` this resource path won't exist (Vite
+            // serves the UI), and the sidecar falls back to ../../web/dist.
+            if let Ok(resource_dir) = app.path().resource_dir() {
+                sidecar_command = sidecar_command.env(
+                    "WEB_DIST",
+                    resource_dir.join("web-dist").to_string_lossy().to_string(),
+                );
+            }
 
             let (mut rx, _child) = sidecar_command
-                .env("APP_CONFIG_DIR", &config_dir_str)
-                .env("PORT", server_port.to_string())
                 .spawn()
                 .expect("failed to spawn server");
 
@@ -218,6 +231,33 @@ fn main() {
                     Ok(_) => {
                         info!("Server started successfully on port {}", server_port);
                         println!("Server started successfully on port {}", server_port);
+
+                        // In a bundled build the webview loads the SPA from the
+                        // tauri:// custom protocol, which cannot reach the sidecar:
+                        // WebKit rejects fetch() against the custom scheme with
+                        // "The string did not match the expected pattern.", and the
+                        // dynamic port is unknown to relative URLs anyway. The
+                        // sidecar already serves the SPA (web/dist) next to its
+                        // /api and /raw routes, so point the webview at the server's
+                        // own HTTP origin to keep the page and its requests aligned.
+                        //
+                        // In `tauri dev` the webview is loaded from the Vite dev
+                        // server (HMR + /api proxy), which already works, so leave
+                        // it alone.
+                        if !tauri::is_dev() {
+                            let server_url = format!("http://localhost:{}/", server_port);
+                            match server_url.parse::<tauri::Url>() {
+                                Ok(url) => {
+                                    if let Err(err) = window_clone.navigate(url) {
+                                        error!("Failed to load UI from {}: {}", server_url, err);
+                                    }
+                                }
+                                Err(err) => {
+                                    error!("Failed to parse server URL {}: {}", server_url, err);
+                                }
+                            }
+                        }
+
                         window_clone.show().unwrap();
                     }
                     Err(err) => {

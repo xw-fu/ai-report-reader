@@ -30,11 +30,24 @@ async function main() {
   const totalReports = sources.reduce((sum, s) => sum + s.reportCount, 0);
 
   const here = dirname(fileURLToPath(import.meta.url));
-  // server/src/index.js -> ../../web/dist
-  const webDist = resolve(here, "..", "..", "web", "dist");
-  const webDistExists = await stat(webDist).then((s) => s.isDirectory()).catch(() => false);
+  // Prefer an explicit WEB_DIST (set by the macOS app, which ships web/dist as a
+  // bundle resource so the sidecar can serve the SPA on its own origin) and fall
+  // back to the repo layout (server/src/index.js -> ../../web/dist) for
+  // `npm start` and local dev.
+  const webDistCandidates = [
+    process.env.WEB_DIST,
+    resolve(here, "..", "..", "web", "dist"),
+  ].filter(Boolean);
+  let webDist = null;
+  for (const candidate of webDistCandidates) {
+    if (await stat(candidate).then((s) => s.isDirectory()).catch(() => false)) {
+      webDist = candidate;
+      break;
+    }
+  }
+  const webDistExists = webDist !== null;
 
-  const app = createApp({ indexerManager, webDist: webDistExists ? webDist : null });
+  const app = createApp({ indexerManager, webDist });
 
   const server = app.listen(port, "127.0.0.1", () => {
     if (sources.length === 0) {

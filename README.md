@@ -5,6 +5,24 @@ markdown reports from a single root directory tree.
 
 Available as a command-line tool or native macOS application.
 
+## Prerequisites
+
+- **Node.js** ≥ 18 (the project uses npm workspaces and native modules that
+  require a modern Node).
+- **Rust** (stable) — required only for building the macOS app via Tauri.
+  Install with [rustup](https://rustup.rs):
+  ```bash
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+  source "$HOME/.cargo/env"
+  ```
+- **Xcode Command Line Tools** — required for native compilation on macOS:
+  ```bash
+  xcode-select --install
+  ```
+
+The command-line tool only needs Node.js. The Tauri-based macOS app needs all
+three.
+
 ## macOS Application
 
 The AI Report Reader is packaged as a native macOS app built with Tauri.
@@ -13,7 +31,7 @@ The AI Report Reader is packaged as a native macOS app built with Tauri.
 
 ```bash
 npm install
-npm run tauri build
+npm run tauri:build
 # Find the .dmg installer in src-tauri/target/release/bundle/dmg/
 ```
 
@@ -21,7 +39,7 @@ Or run in development mode:
 
 ```bash
 npm install
-npm run tauri dev
+npm run tauri:dev
 ```
 
 The app bundles the backend server and launches it automatically. On first run,
@@ -49,7 +67,7 @@ Optional: `--port 5180`.
 
 ```bash
 npm install
-npm run tauri dev
+npm run tauri:dev
 ```
 
 The Tauri CLI will start the frontend Vite dev server and the backend server
